@@ -24,9 +24,9 @@ public class NestedIterator implements Iterator<Integer> {
         
         for(int i =0 ; i < nestedList.size(); i++)  
         {
-            if(nestedList.get(i).isInteger())  
+            if(nestedList.get(i).isInteger())  {
                 result.add(nestedList.get(i).getInteger());
-            else{
+            } else{
                 search(nestedList.get(i));
             }
         }
@@ -42,9 +42,9 @@ public class NestedIterator implements Iterator<Integer> {
         return index<result.size();
     }
     public void search(NestedInteger data){
-        if(data.isInteger())
+        if(data.isInteger()){
             result.add(data.getInteger());
-        else{
+        } else{
             for(int i =0; i <data.getList().size();i++){
                 search(data.getList().get(i));
             }
