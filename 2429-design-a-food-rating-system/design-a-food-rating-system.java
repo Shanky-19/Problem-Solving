@@ -25,11 +25,12 @@ class FoodRatings {
     public FoodRatings(String[] foods, String[] cuisines, int[] ratings) {
         foodToFood = new HashMap<>();
         cuisineToFoods = new HashMap<>();
+        PriorityQueue<Food> pq;
+
         for (int i = 0; i < foods.length; i++) {
             Food f = new Food(foods[i], cuisines[i], ratings[i]);
             foodToFood.put(foods[i], f);
 
-            PriorityQueue<Food> pq;
             if(cuisineToFoods.containsKey(cuisines[i])) {
                 pq = cuisineToFoods.get(cuisines[i]);
             } else {
