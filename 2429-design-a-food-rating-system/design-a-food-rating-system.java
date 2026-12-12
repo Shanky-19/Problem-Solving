@@ -1,6 +1,6 @@
 import java.util.*;
 
-class Food {
+class Food implements Comparable<Food>{
     String name;
     String cuisine;
     int rating;
@@ -9,11 +9,18 @@ class Food {
         cuisine = c;
         rating = r;
     }
+
+    public int compareTo(Food f) {
+        if(this.rating != f.rating) {
+            return f.rating - this.rating;
+        }
+        return this.name.compareTo(f.name);
+    }
 }
 
 class FoodRatings {
     private Map<String, Food> foodToFood;
-    private Map<String, TreeSet<Food>> cuisineToFoods;
+    private Map<String, PriorityQueue<Food>> cuisineToFoods;
 
     public FoodRatings(String[] foods, String[] cuisines, int[] ratings) {
         foodToFood = new HashMap<>();
@@ -21,24 +28,27 @@ class FoodRatings {
         for (int i = 0; i < foods.length; i++) {
             Food f = new Food(foods[i], cuisines[i], ratings[i]);
             foodToFood.put(foods[i], f);
-            cuisineToFoods
-                .computeIfAbsent(cuisines[i], k -> new TreeSet<>( (a, b) -> {
-                    if (a.rating != b.rating) return Integer.compare(b.rating, a.rating);
-                    return a.name.compareTo(b.name);
-                }))
-                .add(f);
+
+            PriorityQueue<Food> pq;
+            if(cuisineToFoods.containsKey(cuisines[i])) {
+                pq = cuisineToFoods.get(cuisines[i]);
+            } else {
+                pq = new PriorityQueue<>();
+            }
+            pq.add(f);
+            cuisineToFoods.put(cuisines[i], pq); 
         }
     }
     
     public void changeRating(String food, int newRating) {
         Food f = foodToFood.get(food);
-        TreeSet<Food> set = cuisineToFoods.get(f.cuisine);
-        set.remove(f);
+        PriorityQueue<Food> pq = cuisineToFoods.get(f.cuisine);
+        pq.remove(f);
         f.rating = newRating;
-        set.add(f);
+        pq.add(f);
     }
     
     public String highestRated(String cuisine) {
-        return cuisineToFoods.get(cuisine).first().name;
+        return cuisineToFoods.get(cuisine).peek().name;
     }
 }
