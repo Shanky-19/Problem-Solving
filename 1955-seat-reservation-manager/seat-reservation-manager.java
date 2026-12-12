@@ -1,22 +1,28 @@
 class SeatManager {
 
-    PriorityQueue<Integer> pq;
+    private PriorityQueue<Integer> pq;
+    private int seatMarker;
 
     public SeatManager(int n) {
         pq = new PriorityQueue<>();
-        for(int i=1;i<=n;i++) {
-            pq.add(i);
-        }
+        seatMarker = 1;
     }
-    
+
     public int reserve() {
-        int top = pq.remove();
-        return top;
+        if (!pq.isEmpty()) {
+            int seat = pq.poll();
+            return seat;
+        }
+
+        int seat = seatMarker;
+        seatMarker++;
+        return seat;
     }
-    
+
     public void unreserve(int seatNumber) {
         pq.add(seatNumber);
     }
+    
 }
 
 /**
