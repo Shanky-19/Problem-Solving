@@ -1,5 +1,3 @@
-import java.util.*;
-
 class Food implements Comparable<Food>{
     String name;
     String cuisine;
