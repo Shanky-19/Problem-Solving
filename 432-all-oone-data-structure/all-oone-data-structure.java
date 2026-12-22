@@ -1,5 +1,5 @@
 class AllOne {
-    
+
     // Doubly Linked List node to store count and a set of strings with that count
     private class Node {
         int count;
@@ -97,10 +97,10 @@ class AllOne {
     }
 
     public String getMaxKey() {
-        return tail.prev == head ? "" : tail.prev.keys.iterator().next();
+        return tail.prev == head ? "" : tail.prev.keys.getFirst();
     }
 
     public String getMinKey() {
-        return head.next == tail ? "" : head.next.keys.iterator().next();
+        return head.next == tail ? "" : head.next.keys.getFirst();
     }
 }
