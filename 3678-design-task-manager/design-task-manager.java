@@ -9,10 +9,11 @@ class TaskManager {
         }
     }
 
-    // Max-heap: higher priority first, break ties by higher taskId
+    // Max-heap: higher priority first, 
+    // break ties by higher taskId
     private PriorityQueue<Task> maxHeap;
-    private Map<Integer, Integer> taskPriorityMap; // taskId -> current priority
-    private Map<Integer, Integer> taskOwnerMap;    // taskId -> userId
+    private Map<Integer, Integer> taskPriorityMap;// taskId -> current priority
+    private Map<Integer, Integer> taskOwnerMap;// taskId -> userId
 
     public TaskManager(List<List<Integer>> tasks) {
         maxHeap = new PriorityQueue<>(
@@ -20,7 +21,7 @@ class TaskManager {
                 if (a.priority != b.priority) {
                     return b.priority - a.priority; // higher priority first
                 }
-                return b.taskId - a.taskId;         // break tie by higher taskId
+                return b.taskId - a.taskId; // break tie by higher taskId
             }
         );
         taskPriorityMap = new HashMap<>();
