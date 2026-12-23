@@ -1,48 +1,65 @@
-import java.util.*;
-
 class TaskManager {
-    Map<Integer, int[]> mp; // taskId -> {userId, priority}
-    TreeSet<int[]> st;     // {priority, taskId}
+    private static class Task {
+        int priority;
+        int taskId;
 
-    public TaskManager(List<List<Integer>> tasks) {
-        mp = new HashMap<>();
-        st = new TreeSet<>((a, b) -> {
-            if (a[0] != b[0]) return a[0] - b[0]; // sort by priority
-            return a[1] - b[1];                   // tie -> smaller taskId
-        });
-
-        for (List<Integer> task : tasks) {
-            int userId = task.get(0), taskId = task.get(1), priority = task.get(2);
-            st.add(new int[]{priority, taskId});
-            mp.put(taskId, new int[]{userId, priority});
+        Task(int priority, int taskId) {
+            this.priority = priority;
+            this.taskId = taskId;
         }
     }
 
+    // Max-heap: higher priority first, break ties by higher taskId
+    private PriorityQueue<Task> maxHeap;
+    private Map<Integer, Integer> taskPriorityMap; // taskId -> current priority
+    private Map<Integer, Integer> taskOwnerMap;    // taskId -> userId
+
+    public TaskManager(List<List<Integer>> tasks) {
+        maxHeap = new PriorityQueue<>(
+            (a, b) -> {
+                if (a.priority != b.priority) {
+                    return b.priority - a.priority; // higher priority first
+                }
+                return b.taskId - a.taskId;         // break tie by higher taskId
+            }
+        );
+        taskPriorityMap = new HashMap<>();
+        taskOwnerMap = new HashMap<>();
+
+        for (List<Integer> t : tasks) {
+            add(t.get(0), t.get(1), t.get(2));
+        }
+    }
+
+    // Add a new task
     public void add(int userId, int taskId, int priority) {
-        st.add(new int[]{priority, taskId});
-        mp.put(taskId, new int[]{userId, priority});
+        maxHeap.offer(new Task(priority, taskId));
+        taskPriorityMap.put(taskId, priority);
+        taskOwnerMap.put(taskId, userId);
     }
 
+    // Edit an existing task's priority
     public void edit(int taskId, int newPriority) {
-        int[] p = mp.get(taskId);
-        st.remove(new int[]{p[1], taskId});  // old {priority, taskId}
-        st.add(new int[]{newPriority, taskId});
-        mp.put(taskId, new int[]{p[0], newPriority});
+        maxHeap.offer(new Task(newPriority, taskId));
+        taskPriorityMap.put(taskId, newPriority);
     }
 
+    // Remove a task
     public void rmv(int taskId) {
-        int[] p = mp.get(taskId);
-        st.remove(new int[]{p[1], taskId});
-        mp.remove(taskId);
+        taskPriorityMap.put(taskId, -1); // mark as invalid
     }
 
+    // Execute the top task and return its userId
     public int execTop() {
-        if (mp.isEmpty()) return -1;
-        int[] top = st.last();  // highest priority
-        int taskId = top[1];
-        int userId = mp.get(taskId)[0];
-        st.remove(top);
-        mp.remove(taskId);
-        return userId;
+        while (!maxHeap.isEmpty()) {
+            Task top = maxHeap.poll();
+            int currPriority = taskPriorityMap.getOrDefault(top.taskId, -1);
+
+            if (top.priority == currPriority) {
+                taskPriorityMap.put(top.taskId, -1); // mark executed
+                return taskOwnerMap.get(top.taskId);
+            }
+        }
+        return -1; // no valid tasks
     }
 }
