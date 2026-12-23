@@ -21,7 +21,7 @@ class FindSumPairs {
         int currentValue = nums2[index];
         nums2[index] += val;
         nums2ValueVsNumberOfIdx.put(currentValue, nums2ValueVsNumberOfIdx.get(currentValue) - 1);
-        if(nums2ValueVsNumberOfIdx.get(currentValue) <= 0) {
+        if(nums2ValueVsNumberOfIdx.get(currentValue) == 0) {
             nums2ValueVsNumberOfIdx.remove(currentValue);
         }
         nums2ValueVsNumberOfIdx.put(nums2[index], nums2ValueVsNumberOfIdx.getOrDefault(nums2[index], 0)+1);
