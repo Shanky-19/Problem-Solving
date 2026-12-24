@@ -34,7 +34,6 @@ class Solution {
 
                     x = nx;
                     y = ny;
-
                     maxDist = Math.max(maxDist, x * x + y * y);
                 }
             }
