@@ -1,10 +1,18 @@
 class Router {
 
     private int MAX_SIZE;  // memory limit
-    private Map<String, int[]> packetStore; // key -> packet {source, dest, timestamp}
-    private Map<Integer, ArrayList<Integer>> destTimestamps; // destination -> timestamps
-    private Map<Integer, Integer> startIndex;// destination -> index of first valid timestamp
-    private Queue<String> que; // FIFO queue for packets
+
+    // key -> packet {source, dest, timestamp}
+    private Map<String, int[]> packetStore; 
+
+    // destination -> timestamps
+    private Map<Integer, ArrayList<Integer>> destTimestamps;
+
+    // destination -> index of first valid timestamp
+    private Map<Integer, Integer> startIndex;
+
+    // FIFO queue for packets
+    private Queue<String> que;
 
     public Router(int memoryLimit) {
         MAX_SIZE = memoryLimit;
@@ -47,7 +55,9 @@ class Router {
 
         int dest = packet[1];
         int idx = startIndex.get(dest);
-        startIndex.put(dest, idx + 1); // move start index forward instead of removing from list
+
+        // move start index forward instead of removing from list
+        startIndex.put(dest, idx + 1); 
 
         return packet;
     }
