@@ -1,6 +1,3 @@
-import java.util.HashMap;
-import java.util.Map;
-
 class Spreadsheet {
     private Map<String, Integer> cellValues;
 
@@ -41,7 +38,7 @@ class Spreadsheet {
         } else {
             result += cellValues.getOrDefault(rightOperand, 0);
         }
-
+        
         return result;
     }
 
