@@ -1,136 +1,87 @@
 class Router {
 
-    private final Queue<int[]> queue;
-    private final int maxMemory;
-    private final Map<Integer, Destination> destinations;
+    private int MAX_SIZE;  // memory limit
+    private Map<String, int[]> packetStore; // key -> packet {source, dest, timestamp}
+    private Map<Integer, ArrayList<Integer>> destTimestamps; // destination -> timestamps
+    private Map<Integer, Integer> startIndex;// destination -> index of first valid timestamp
+    private Queue<String> que; // FIFO queue for packets
 
     public Router(int memoryLimit) {
-        queue = new LinkedList<>();  
-        maxMemory = memoryLimit;
-        destinations = new HashMap<>();
+        MAX_SIZE = memoryLimit;
+        packetStore = new HashMap<>();
+        destTimestamps = new HashMap<>();
+        startIndex = new HashMap<>();
+        que = new LinkedList<>();
+    }
+
+    private String makeKey(int source, int destination, int timestamp) {
+        return source + "#" + destination + "#" + timestamp;
     }
 
     public boolean addPacket(int source, int destination, int timestamp) {
-        Destination dest = destinations.get(destination);
-        if (dest != null && dest.contains(timestamp, source)) {
-            return false;
+        String key = makeKey(source, destination, timestamp);
+
+        if (packetStore.containsKey(key)) return false; // duplicate
+
+        if (packetStore.size() >= MAX_SIZE) {
+            forwardPacket(); // evict oldest
         }
 
-        if (queue.size() == maxMemory) {
-            int[] firstPacket = queue.poll();
-            Destination dest1 = destinations.get(firstPacket[1]);
-            dest1.removePacket();
-        }
+        packetStore.put(key, new int[]{source, destination, timestamp});
+        que.offer(key);
 
-        if (dest == null) {
-            dest = new Destination();
-            destinations.put(destination, dest);
-        }
-        dest.addPacket(timestamp, source);
+        destTimestamps.putIfAbsent(destination, new ArrayList<>());
+        destTimestamps.get(destination).add(timestamp);
 
-        queue.add(new int[] { source, destination, timestamp });
+        startIndex.putIfAbsent(destination, 0);
+
         return true;
     }
 
     public int[] forwardPacket() {
-        if (queue.isEmpty()) return new int[] {};
+        if (packetStore.isEmpty()) return new int[0];
 
-        int[] firstPacket = queue.poll();
-        Destination dest1 = destinations.get(firstPacket[1]);
-        dest1.removePacket();
-        return new int[] { firstPacket[0], firstPacket[1], firstPacket[2] };
+        String key = que.poll();
+        int[] packet = packetStore.get(key);
+        packetStore.remove(key);
+
+        int dest = packet[1];
+        int idx = startIndex.get(dest);
+        startIndex.put(dest, idx + 1); // move start index forward instead of removing from list
+
+        return packet;
     }
 
     public int getCount(int destination, int startTime, int endTime) {
-        Destination dest = destinations.get(destination);
-        if (dest == null) return 0;
-        return dest.getCount(startTime, endTime);
-    }
-}
+        if (!destTimestamps.containsKey(destination)) return 0;
 
-class Destination {
-    private static final long MULTIPLIER = 1000000L;
+        ArrayList<Integer> list = destTimestamps.get(destination);
+        int idx = startIndex.get(destination);
+        int left = lowerBound(list, startTime, idx);
+        int right = upperBound(list, endTime, idx);
 
-    private int start = -1, end = -1;
-    private final List<int[]> packets;
-    private final Set<Long> packetSet;
-
-    Destination() {
-        packets = new ArrayList<>();
-        packetSet = new HashSet<>();
+        return right - left;
     }
 
-    public void addPacket(int timestamp, int source) {
-        if (start == -1) {
-            start = 0;
+    // binary search for first index >= target, starting from startIdx
+    private int lowerBound(ArrayList<Integer> list, int target, int startIdx) {
+        int low = startIdx, high = list.size();
+        while (low < high) {
+            int mid = (low + high) / 2;
+            if (list.get(mid) >= target) high = mid;
+            else low = mid + 1;
         }
-
-        if (packets.size() > end + 1) {
-            packets.set(end + 1, new int[] { timestamp, source });
-            end++;
-        } else {
-            packets.add(new int[] { timestamp, source });
-            end++;
-        }
-
-        long x = (long) timestamp * MULTIPLIER + source;
-        packetSet.add(x);
+        return low;
     }
 
-    public void removePacket() {
-        long x = (long) packets.get(start)[0] * MULTIPLIER + packets.get(start)[1];
-        packetSet.remove(x);
-        if (start == end) {
-            start = -1;
-            end = -1;
-        } else {
-            start++;
+    // binary search for first index > target, starting from startIdx
+    private int upperBound(ArrayList<Integer> list, int target, int startIdx) {
+        int low = startIdx, high = list.size();
+        while (low < high) {
+            int mid = (low + high) / 2;
+            if (list.get(mid) > target) high = mid;
+            else low = mid + 1;
         }
-    }
-
-    public int getCount(int startTime, int endTime) {
-        if (start == -1)
-            return 0;
-
-        int lb = end + 1;
-        int ub = -1;
-        int tempStart = start;
-        int tempEnd = end;
-
-        while (tempStart <= tempEnd) {
-            int mid = tempStart + (tempEnd - tempStart) / 2;
-            int x = packets.get(mid)[0];
-
-            if (x >= startTime) {
-                lb = mid;
-                tempEnd = mid - 1;
-            } else {
-                tempStart = mid + 1;
-            }
-        }
-
-        tempStart = start;
-        tempEnd = end;
-        while (tempStart <= tempEnd) {
-            int mid = tempStart + (tempEnd - tempStart) / 2;
-            int x = packets.get(mid)[0];
-            if (x <= endTime) {
-                ub = mid;
-                tempStart = mid + 1;
-            } else {
-                tempEnd = mid - 1;
-            }
-        }
-
-        if (lb <= ub) {
-            return ub - lb + 1;
-        }
-        return 0;
-    }
-
-    public boolean contains(int timestamp, int source) {
-        if (start == -1) return false;
-        long key = (long) timestamp * MULTIPLIER + source;
-        return packetSet.contains(key);
+        return low;
     }
 }
